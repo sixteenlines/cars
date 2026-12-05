@@ -9,7 +9,7 @@ import { LangSwitch, t } from '../i18n'
 export function Brand() {
   return (
     <div className="brand-row">
-      <div className="brand"><img src="/icon-192.png?v=2" alt="" /> Car Tracker</div>
+      <div className="brand"><img src="/icon-192.png?v=3" alt="" /> Car Tracker</div>
       <LangSwitch />
     </div>
   )
