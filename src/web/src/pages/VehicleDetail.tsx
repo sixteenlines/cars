@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Car, FileUp, Fuel, ListPlus, Pencil, Plus, Search } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api, FUEL_GRADES, gradeLabel, photoUrl, uploadPhotos, type FuelUp, type Photo, type Vehicle } from '../api'
 import { EntryRow } from '../components/EntryRow'
+import { rememberVehicle } from '../components/Nav'
 import { TimelineTab } from '../components/Timeline'
 import { PhotoGrid, type PendingPhoto } from '../components/PhotoGrid'
 import { Empty, ErrorText, Spinner, TopBar } from '../components/ui'
@@ -26,6 +27,7 @@ export default function VehicleDetail() {
   const { data: v, isLoading } = useVehicle(vehicleId)
   const [params, setParams] = useSearchParams()
   const tab = (['photos', 'fuel', 'timeline'] as const).find(x => x === params.get('tab')) ?? 'entries'
+  useEffect(() => { if (v) rememberVehicle(v.id) }, [v])
 
   if (isLoading) return <div className="center"><Spinner /></div>
   if (!v) return <><TopBar back="/" title={t('Not found', 'Nicht gefunden')} /><Empty title={t("This car doesn't exist (anymore).", 'Dieses Auto gibt es nicht (mehr).')} /></>

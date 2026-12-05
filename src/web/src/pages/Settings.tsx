@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { FileSpreadsheet, LogOut } from 'lucide-react'
+import { FileSpreadsheet, LogOut, Users } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, type Me } from '../api'
 import { ErrorText, Field, TopBar } from '../components/ui'
@@ -27,7 +27,7 @@ export default function Settings() {
 
   return (
     <>
-      <TopBar back="/" title={t('Settings', 'Einstellungen')} />
+      <TopBar title={t('Profile', 'Profil')} />
       <div className="form" style={{ marginTop: 8 }}>
         <div className="card card-pad">
           <dl className="kv" style={{ margin: 0 }}>
@@ -48,7 +48,13 @@ export default function Settings() {
         </Field>
         <ErrorText error={saveLang.error} />
 
-        <Link to="/import/tmm" className="btn btn-block" style={{ marginTop: 16 }}>
+        {me.isAdmin && (
+          <Link to="/admin" className="btn btn-block" style={{ marginTop: 16 }}>
+            <Users size={18} /> {t('Users & invites', 'Nutzer & Einladungen')}
+          </Link>
+        )}
+
+        <Link to="/import/tmm" className="btn btn-block" style={{ marginTop: me.isAdmin ? 0 : 16 }}>
           <FileSpreadsheet size={18} /> {t('Import from Track My Mods', 'Import aus Track My Mods')}
         </Link>
 

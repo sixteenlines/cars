@@ -44,7 +44,7 @@ export default function Admin() {
 
   return (
     <>
-      <TopBar back="/" title={t('Users & invites', 'Nutzer & Einladungen')} />
+      <TopBar back="/settings" title={t('Users & invites', 'Nutzer & Einladungen')} />
 
       <div className="section" style={{ marginTop: 8 }}>
         <h2>{t('Invite a friend', 'Freund einladen')}</h2>

@@ -61,7 +61,7 @@ export default function ImportUpload() {
 
   return (
     <>
-      <TopBar back={vehicleId ? `/vehicles/${vehicleId}` : '/'} title={t('Import bill', 'Rechnung importieren')} />
+      <TopBar back={vehicleId ? `/vehicles/${vehicleId}` : undefined} title={t('Bills', 'Rechnungen')} />
 
       <div
         className={`card dropzone ${over ? 'over' : ''}`}

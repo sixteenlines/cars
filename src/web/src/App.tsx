@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { FuelShortcut, Nav } from './components/Nav'
 import { keys } from './hooks'
 import { LangProvider } from './i18n'
 import { useMe } from './hooks'
@@ -30,10 +31,14 @@ function RequireAuth({ children, admin }: { children: React.ReactNode; admin?: b
 export default function App() {
   const { data: me } = useMe()
   const qc = useQueryClient()
+  const location = useLocation()
+  const showNav = !!me && !['/login', '/register'].includes(location.pathname)
   return (
     <LangProvider accountLang={me?.language}
       onLangChange={() => qc.invalidateQueries({ predicate: q => q.queryKey[0] !== keys.me[0] })}>
-    <div className="app">
+    <div className={showNav ? 'shell with-nav' : 'shell'}>
+    {showNav && <Nav />}
+    <main className="app">
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
@@ -44,6 +49,7 @@ export default function App() {
         <Route path="/vehicles/:id/entries/new" element={<RequireAuth><EntryForm /></RequireAuth>} />
         <Route path="/entries/:entryId" element={<RequireAuth><EntryDetail /></RequireAuth>} />
         <Route path="/entries/:entryId/edit" element={<RequireAuth><EntryForm /></RequireAuth>} />
+        <Route path="/fuel" element={<RequireAuth><FuelShortcut /></RequireAuth>} />
         <Route path="/vehicles/:id/fuel/new" element={<RequireAuth><FuelForm /></RequireAuth>} />
         <Route path="/fuel/:fuelId/edit" element={<RequireAuth><FuelForm /></RequireAuth>} />
         <Route path="/import" element={<RequireAuth><ImportUpload /></RequireAuth>} />
@@ -53,6 +59,7 @@ export default function App() {
         <Route path="/admin" element={<RequireAuth admin><Admin /></RequireAuth>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+    </main>
     </div>
     </LangProvider>
   )

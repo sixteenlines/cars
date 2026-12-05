@@ -1,8 +1,8 @@
-import { Car, FileUp, Fuel, Plus, Settings, Users } from 'lucide-react'
+import { Car, Fuel, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { photoUrl } from '../api'
-import { Empty, Spinner, TopBar } from '../components/ui'
-import { fmtKm, fmtMoneyShort } from '../format'
+import { Empty, Spinner } from '../components/ui'
+import { fmtMoneyShort, fmtNum } from '../format'
 import { useMe, useVehicles } from '../hooks'
 import { plural, t } from '../i18n'
 import { InboxRow, useInbox } from './ImportUpload'
@@ -14,17 +14,11 @@ export default function Garage() {
 
   return (
     <>
-      <TopBar title="Car Tracker">
-        {me?.isAdmin && <Link to="/admin" className="icon-btn" aria-label={t('Users & invites', 'Nutzer & Einladungen')}><Users size={20} /></Link>}
-        <Link to="/settings" className="icon-btn" aria-label={t('Settings', 'Einstellungen')}><Settings size={20} /></Link>
-      </TopBar>
-
-      <div className="page-head">
+      <div className="page-head" style={{ marginTop: 'calc(20px + env(safe-area-inset-top))' }}>
         <div>
           <p className="faint" style={{ margin: 0 }}>{t('Hi', 'Hallo')} {me?.displayName}</p>
-          <h1>{t('Your cars', 'Deine Autos')}</h1>
+          <h1 style={{ textTransform: 'uppercase' }}>Garage</h1>
         </div>
-        {!!vehicles?.length && <Link to="/import" className="btn"><FileUp size={18} /> {t('Import bill', 'Rechnung importieren')}</Link>}
       </div>
 
       {inbox.length > 0 && (
@@ -56,17 +50,17 @@ export default function Garage() {
               {v.coverPhotoId ? <img src={photoUrl(v.coverPhotoId, 'full')} alt="" loading="lazy" /> : <Car size={48} />}
             </div>
             <div className="body">
-              <div className="row">
-                <div className="grow">
-                  <div className="name">{v.name}</div>
-                  <div className="faint">{[v.year, v.make, v.model, v.badge].filter(Boolean).join(' ')}</div>
-                </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontWeight: 750 }}>{fmtMoneyShort(v.stats.totalSpent)}</div>
-                  <div className="faint">{plural(v.stats.modCount, ['mod', 'Mod'], ['mods', 'Mods'])}</div>
-                </div>
+              <div className="row" style={{ alignItems: 'baseline' }}>
+                <div className="name grow">{v.name}</div>
+                <div className="faint">{[v.year, v.make, v.model, v.badge].filter(Boolean).join(' ')}</div>
               </div>
-              {v.stats.latestOdometer && <div className="faint" style={{ marginTop: 6 }}>{fmtKm(v.stats.latestOdometer)}</div>}
+              <div className="figures">
+                <div className="figure"><div className="v">{v.stats.latestOdometer != null ? fmtNum(v.stats.latestOdometer) : '–'}</div><div className="k">km</div></div>
+                <div className="figure"><div className="v">{fmtMoneyShort(v.stats.totalSpent)}</div><div className="k">{t('total', 'gesamt')}</div></div>
+                {v.stats.avgConsumption != null
+                  ? <div className="figure"><div className="v hi">{fmtNum(v.stats.avgConsumption, 1)}</div><div className="k">L/100 km</div></div>
+                  : <div className="figure"><div className="v">{v.stats.modCount}</div><div className="k">Mods</div></div>}
+              </div>
             </div>
           </Link>
           <Link to={`/vehicles/${v.id}/fuel/new`} className="quick-fuel" aria-label={t(`Add fill-up for ${v.name}`, `Tanken für ${v.name} eintragen`)}><Fuel size={18} /> {t('Fuel', 'Tanken')}</Link>

@@ -5,7 +5,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api, FUEL_GRADES, scanFuel, type FuelGrade, type FuelScan, type FuelUp, type FuelUpInput } from '../api'
 import { ConfirmButton, ErrorText, Field, Spinner, TopBar } from '../components/ui'
 import { fmtKm, fmtNum, parseDecimal, parseIntOrNull, toInput, today } from '../format'
-import { keys, useFuel, useFuelUp, useVehicle } from '../hooks'
+import { keys, useFuel, useFuelUp, useVehicle, useVehicles } from '../hooks'
+import { rememberVehicle } from '../components/Nav'
 import { t } from '../i18n'
 import { isImage, usePasteFiles } from '../paste'
 
@@ -39,7 +40,9 @@ export default function FuelForm() {
   const vehicleId = isEdit ? existing?.vehicleId ?? 0 : Number(params.id)
   const { data: vehicle } = useVehicle(vehicleId)
   const { data: log } = useFuel(vehicleId)
+  const { data: vehicles = [] } = useVehicles()
   const navigate = useNavigate()
+  useEffect(() => { if (vehicleId) rememberVehicle(vehicleId) }, [vehicleId])
   const qc = useQueryClient()
 
   const [nums, setNums] = useState<Record<Num, string>>({ total: '', ppl: '', liters: '' })
@@ -137,6 +140,13 @@ export default function FuelForm() {
     <>
       <TopBar back title={`${isEdit ? t('Edit fill-up', 'Tanken bearbeiten') : t('Fuel', 'Tanken')}${vehicle ? ` · ${vehicle.name}` : ''}`} />
       <form className="form fuel-form" onSubmit={e => { e.preventDefault(); save.mutate() }}>
+        {!isEdit && vehicles.length > 1 && (
+          <Field label={t('Car', 'Auto')}>
+            <select value={vehicleId} onChange={e => navigate(`/vehicles/${e.target.value}/fuel/new`, { replace: true })}>
+              {vehicles.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </Field>
+        )}
         <div className="scan-row">
           <button type="button" className="btn scan-btn" disabled={scan.isPending} onClick={() => camera.current?.click()}>
             {scan.isPending ? <><Spinner size={18} /> {t('Reading photo…', 'Foto wird gelesen…')}</> : <><Camera size={20} /> {t('Scan pump or receipt', 'Zapfsäule oder Beleg scannen')}</>}

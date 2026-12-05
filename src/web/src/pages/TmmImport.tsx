@@ -68,7 +68,7 @@ export default function TmmImport() {
 
   return (
     <>
-      <TopBar back="/" title={t('Import from Track My Mods', 'Import aus Track My Mods')} />
+      <TopBar back="/settings" title={t('Import from Track My Mods', 'Import aus Track My Mods')} />
 
       <div className={`card dropzone ${over ? 'over' : ''}`}
         onDragOver={e => { e.preventDefault(); setOver(true) }}

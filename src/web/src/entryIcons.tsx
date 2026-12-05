@@ -92,10 +92,11 @@ export function iconFor(entry: { kind: EntryKind; title: string; tags: string[] 
   return { icon: KIND_ICON[entry.kind], hue: KIND_HUE[entry.kind], label: kindLabel(entry.kind) }
 }
 
-export function EntryIcon({ entry, size = 22, large }: { entry: { kind: EntryKind; title: string; tags: string[] }; size?: number; large?: boolean }) {
-  const { icon: Icon, hue, label } = iconFor(entry)
+export function EntryIcon({ entry, size = 22, large }: { entry: { kind: EntryKind; title: string; tags: string[]; status?: string }; size?: number; large?: boolean }) {
+  const { icon: Icon, label } = iconFor(entry)
+  const cls = ['entry-icon', large && 'lg', entry.status === 'Planned' && 'planned'].filter(Boolean).join(' ')
   return (
-    <span className={large ? 'entry-icon lg' : 'entry-icon'} style={{ '--hue': hue } as React.CSSProperties} title={label}>
+    <span className={cls} title={label}>
       <Icon size={size} />
     </span>
   )
