@@ -52,6 +52,17 @@ public class ApiTests(AppFactory factory) : IClassFixture<AppFactory>
         Assert.Equal(HttpStatusCode.Unauthorized, (await anon.GetAsync("/api/vehicles")).StatusCode);
     }
 
+    [Theory]
+    [InlineData("/api/auth/register", "{}")]
+    [InlineData("/api/auth/register", "{\"displayName\":\"A\",\"email\":\"a@example.test\",\"password\":\"test-password-123\"}")]
+    [InlineData("/api/auth/login", "{}")]
+    [InlineData("/api/auth/login", "{\"email\":\"nobody@example.test\"}")]
+    public async Task Missing_fields_are_a_client_error_not_a_crash(string url, string json)
+    {
+        var res = await factory.CreateClient().PostAsync(url, new StringContent(json, System.Text.Encoding.UTF8, "application/json"));
+        Assert.InRange((int)res.StatusCode, 400, 499);
+    }
+
     [Fact]
     public async Task Invite_can_only_be_used_once()
     {
