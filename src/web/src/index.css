@@ -56,7 +56,7 @@ img { display: block; max-width: 100%; }
 
 /* ---------- layout ---------- */
 .shell { min-height: 100dvh; }
-.app { max-width: 760px; margin: 0 auto; padding: 0 16px calc(96px + var(--nav-h) + env(safe-area-inset-bottom)); }
+.app { --app-w: 760px; width: 100%; max-width: var(--app-w); margin: 0 auto; padding: 0 16px calc(96px + var(--nav-h) + env(safe-area-inset-bottom)); }
 .topbar {
   position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; gap: 8px;
@@ -173,7 +173,11 @@ img { display: block; max-width: 100%; }
 }
 .fab::before { content: ''; position: absolute; z-index: -1; inset: 0 6px; background: var(--accent); transform: skewX(-12deg); border-radius: 3px; }
 /* Desktop: the content column sits right of the 232px sidebar. */
-@media (min-width: 900px) { .fab { right: max(16px, calc((100vw - 232px) / 2 - 364px)); } }
+@media (min-width: 900px) {
+  .fab { right: max(16px, calc((100vw - 232px - var(--app-w)) / 2 + 16px)); }
+  /* Garage: wider column so the cars sit side by side */
+  .app:has(.vehicle-grid) { --app-w: 1240px; }
+}
 
 /* ---------- cards & lists ---------- */
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
@@ -206,7 +210,8 @@ img { display: block; max-width: 100%; }
 .thumb { width: 44px; height: 44px; flex: none; border-radius: var(--radius-sm); object-fit: cover; background: var(--surface-2); }
 
 /* ---------- vehicles ---------- */
-.vehicle-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.vehicle-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+@media (min-width: 900px) { .vehicle-grid { gap: 18px; } }
 .vehicle-card { overflow: hidden; display: block; }
 .vehicle-card .cover { position: relative; aspect-ratio: 16 / 9; background: var(--surface-2); display: grid; place-items: center; color: var(--text-3); overflow: hidden; }
 .vehicle-card .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
