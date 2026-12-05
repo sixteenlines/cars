@@ -229,6 +229,7 @@ img { display: block; max-width: 100%; }
 .stat { padding: 12px 14px; }
 .stat .k { font-size: 0.72rem; color: var(--text-3); font-weight: 650; text-transform: uppercase; letter-spacing: .08em; }
 .stat .v { font-size: 1.35rem; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.stat .v .unit { font-size: .62em; color: var(--text-2); }
 
 /* ---------- chips / segmented / tabs ---------- */
 .chips { display: flex; gap: 6px; overflow-x: auto; padding: 0 4px 4px; scrollbar-width: none; }

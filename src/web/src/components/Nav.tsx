@@ -1,5 +1,5 @@
 import { Car, FileText, Fuel, UserRound } from 'lucide-react'
-import { Navigate, NavLink, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useVehicles } from '../hooks'
 import { t } from '../i18n'
 import { useInbox } from '../pages/ImportUpload'
@@ -30,10 +30,10 @@ export function Nav() {
   const current = section(pathname)
   const toReview = inbox.filter(d => d.status !== 'Imported').length
   const link = (key: string, to: string, icon: React.ReactNode, label: string, badge?: number) => (
-    <NavLink to={to} className={`nav-link${current === key ? ' active' : ''}`} aria-current={current === key ? 'page' : undefined}>
+    <Link to={to} className={`nav-link${current === key ? ' active' : ''}`} aria-current={current === key ? 'page' : undefined}>
       {icon}<span>{label}</span>
       {!!badge && <span className="badge" aria-label={t(`${badge} to review`, `${badge} zu prüfen`)}>{badge}</span>}
-    </NavLink>
+    </Link>
   )
   return (
     <nav className="nav" aria-label={t('Main', 'Hauptmenü')}>

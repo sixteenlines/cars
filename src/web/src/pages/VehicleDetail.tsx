@@ -123,7 +123,7 @@ function FuelTab({ vehicle }: { vehicle: Vehicle }) {
         <>
           <div className="stats" style={{ marginBottom: 12 }}>
             <div className="card stat"><div className="k">{t('Consumption', 'Verbrauch')}</div>
-              <div className="v">{s.avgConsumption != null ? fmtL100(s.avgConsumption) : '–'}</div>
+              <div className="v">{s.avgConsumption != null ? <>{fmtNum(s.avgConsumption, 1)}<span className="unit"> L/100 km</span></> : '–'}</div>
               <div className="faint">{s.distanceKm ? t(`over ${fmtKm(s.distanceKm)}`, `über ${fmtKm(s.distanceKm)}`) : t('needs 2 full tanks with km', 'braucht 2 volle Tankfüllungen mit km')}</div></div>
             <div className="card stat"><div className="k">{t('Cost / 100 km', 'Kosten / 100 km')}</div>
               <div className="v">{s.costPer100Km != null ? fmtMoney(s.costPer100Km) : '–'}</div></div>
