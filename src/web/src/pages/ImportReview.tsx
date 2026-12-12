@@ -264,7 +264,7 @@ function Review({ doc, state, setState, vehicles }: {
         ))}
       </div>
 
-      <Field label={t('Extra tags for all entries', 'Zusätzliche Tags für alle Einträge')}><TagInput value={state.tags} onChange={tags => set({ tags })} /></Field>
+      <Field label={t('Extra tags for all entries', 'Zusätzliche Tags für alle Einträge')} group><TagInput value={state.tags} onChange={tags => set({ tags })} /></Field>
       <Field label={t('Notes', 'Notizen')}><textarea value={state.notes} onChange={e => set({ notes: e.target.value })} /></Field>
     </div>
   )

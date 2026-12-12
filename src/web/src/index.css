@@ -301,6 +301,7 @@ img { display: block; max-width: 100%; }
 
 .tag-input { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 46px; padding: 6px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); }
 .tag-input:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
+.field .tag-input input:focus { outline: 0; }
 .tag-input input { flex: 1; min-width: 120px; border: 0; outline: 0; background: transparent; min-height: 32px; font-size: 16px; }
 .suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 

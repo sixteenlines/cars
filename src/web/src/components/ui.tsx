@@ -31,14 +31,16 @@ export function Empty({ icon, title, children }: { icon?: React.ReactNode; title
   )
 }
 
-export function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
-  return (
-    <label className="field">
-      <span>{label}</span>
-      {children}
-      {hint && <small className="faint">{hint}</small>}
-    </label>
-  )
+/**
+ * A labelled form field. `group` renders a div instead of a <label>, for children with several controls
+ * (like the tag input): Safari forwards clicks inside a label to its first control, so a tap on a tag
+ * suggestion also "clicked" the first tag's remove button.
+ */
+export function Field({ label, children, hint, group }: { label: string; children: React.ReactNode; hint?: string; group?: boolean }) {
+  const body = <><span>{label}</span>{children}{hint && <small className="faint">{hint}</small>}</>
+  return group
+    ? <div className="field" role="group" aria-label={label}>{body}</div>
+    : <label className="field">{body}</label>
 }
 
 export function ErrorText({ error }: { error: unknown }) {

@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTags } from '../hooks'
 import { t as tr } from '../i18n'
 
@@ -9,6 +9,7 @@ export const normalizeTag = (raw: string) =>
 /** Free tags: type + Enter/comma to add, tap suggestions (most used first). */
 export function TagInput({ value, onChange }: { value: string[]; onChange: (tags: string[]) => void }) {
   const [text, setText] = useState('')
+  const input = useRef<HTMLInputElement>(null)
   const { data: all = [] } = useTags()
 
   const add = (raw: string) => {
@@ -24,13 +25,15 @@ export function TagInput({ value, onChange }: { value: string[]; onChange: (tags
 
   return (
     <div>
-      <div className="tag-input">
+      {/* A tap on the empty part of the box focuses the text field (this used to come from a wrapping <label>). */}
+      <div className="tag-input" onClick={e => { if (e.target === e.currentTarget) input.current?.focus() }}>
         {value.map(t => (
           <span key={t} className="tag">#{t}
             <button type="button" aria-label={tr(`Remove ${t}`, `${t} entfernen`)} onClick={() => onChange(value.filter(x => x !== t))}><X size={14} /></button>
           </span>
         ))}
         <input
+          ref={input}
           value={text}
           placeholder={value.length ? '' : tr('e.g. suspension, track, oem', 'z. B. fahrwerk, rennstrecke, oem')}
           enterKeyHint="done"

@@ -164,7 +164,7 @@ export default function EntryForm() {
           )}
         </div>
 
-        <Field label="Tags"><TagInput value={tags} onChange={setTags} /></Field>
+        <Field label="Tags" group><TagInput value={tags} onChange={setTags} /></Field>
 
         <div className="stack" style={{ gap: 8 }}>
           <div className="row"><h2 className="grow">{t('Parts', 'Teile')}</h2><span className="faint">optional</span></div>
