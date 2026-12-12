@@ -239,6 +239,12 @@ img { display: block; max-width: 100%; }
 /* ---------- chips / segmented / tabs ---------- */
 .chips { display: flex; gap: 6px; overflow-x: auto; padding: 0 4px 4px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
+/* Phones: the row scrolls sideways, the fade shows there is more. Desktop: plenty of room, so wrap. */
+@media (max-width: 899px) { .chips { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 28px; } }
+@media (min-width: 900px) { .chips { flex-wrap: wrap; overflow: visible; row-gap: 8px; } }
+/* Slanted controls: draw the focus ring on the slanted shape, not as a rectangle around the button. */
+.chip:focus-visible, .btn:focus-visible { outline: none; }
+.chip:focus-visible::before, .btn:focus-visible::before { outline: 2px solid var(--accent); outline-offset: 2px; }
 .chip {
   position: relative; isolation: isolate;
   display: inline-flex; align-items: center; gap: 4px; flex: none; height: 36px; padding: 0 16px;
