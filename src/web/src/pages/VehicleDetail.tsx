@@ -5,6 +5,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api, FUEL_GRADES, gradeLabel, photoUrl, uploadPhotos, type FuelUp, type Photo, type Vehicle } from '../api'
 import { EntryRow } from '../components/EntryRow'
 import { rememberVehicle } from '../components/Nav'
+import { TagFilter } from '../components/TagFilter'
 import { TimelineTab } from '../components/Timeline'
 import { PhotoGrid, type PendingPhoto } from '../components/PhotoGrid'
 import { Empty, ErrorText, Spinner, TopBar } from '../components/ui'
@@ -201,16 +202,7 @@ function EntriesTab({ vehicle }: { vehicle: Vehicle }) {
             <button key={f.key} className={`chip ${filter === f.key ? 'active' : ''}`} onClick={() => setFilter(f.key)}>{f.label()}</button>
           ))}
         </div>
-        {tags.length > 0 && (
-          <div className="tag-filter" role="group" aria-label="Tags">
-            <span className="tag-filter-label">Tags</span>
-            <div className="chips">
-              {tags.map(t => (
-                <button key={t} className={`chip chip-tag ${tag === t ? 'active' : ''}`} onClick={() => setTag(tag === t ? null : t)}>#{t}</button>
-              ))}
-            </div>
-          </div>
-        )}
+        {tags.length > 0 && <TagFilter tags={tags} value={tag} onChange={setTag} />}
       </div>
 
       {isLoading && <div className="center"><Spinner /></div>}
