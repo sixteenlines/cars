@@ -202,10 +202,13 @@ function EntriesTab({ vehicle }: { vehicle: Vehicle }) {
           ))}
         </div>
         {tags.length > 0 && (
-          <div className="chips">
-            {tags.map(t => (
-              <button key={t} className={`chip ${tag === t ? 'active' : ''}`} onClick={() => setTag(tag === t ? null : t)}>#{t}</button>
-            ))}
+          <div className="tag-filter" role="group" aria-label="Tags">
+            <span className="tag-filter-label">Tags</span>
+            <div className="chips">
+              {tags.map(t => (
+                <button key={t} className={`chip chip-tag ${tag === t ? 'active' : ''}`} onClick={() => setTag(tag === t ? null : t)}>#{t}</button>
+              ))}
+            </div>
           </div>
         )}
       </div>

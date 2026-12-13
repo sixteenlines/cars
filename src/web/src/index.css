@@ -254,6 +254,11 @@ img { display: block; max-width: 100%; }
 .chip::before { content: ''; position: absolute; z-index: -1; inset: 0 4px; transform: skewX(-12deg); border-radius: 3px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
 .chip.active { color: var(--bg); }
 .chip.active::before { background: var(--text); box-shadow: none; }
+/* Tag filter: its own row under a divider, smaller outline chips, so it doesn't read as more categories. */
+.tag-filter { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+.tag-filter-label { font-size: 0.7rem; font-weight: 650; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.08em; padding-left: 4px; }
+.chip.chip-tag { height: 30px; padding: 0 12px; font-size: 0.8rem; }
+.chip.chip-tag:not(.active)::before { background: transparent; }
 .tag { display: inline-flex; align-items: center; gap: 2px; height: 24px; padding: 0 8px; border-radius: 3px; background: var(--surface-2); color: var(--text-2); font-size: 0.8rem; font-weight: 550; }
 .tag button { border: 0; background: none; padding: 0 0 0 2px; cursor: pointer; color: inherit; display: inline-flex; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
