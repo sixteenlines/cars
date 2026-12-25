@@ -4,7 +4,7 @@ import { getLang, t } from './i18n'
 export type EntryKind = 'Mod' | 'Maintenance' | 'Expense' | 'Event'
 export type EntryStatus = 'Planned' | 'Done'
 
-export interface Me { id: string; email: string; displayName: string; isAdmin: boolean; language: 'en' | 'de' | null }
+export interface Me { id: string; email: string; displayName: string; isAdmin: boolean; language: 'en' | 'de' | null; aiModel: 'luna' | 'terra' | null }
 
 export interface VehicleStats {
   totalSpent: number; modsTotal: number; maintenanceTotal: number; expensesTotal: number; plannedTotal: number

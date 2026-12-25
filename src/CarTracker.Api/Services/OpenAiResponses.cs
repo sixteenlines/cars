@@ -10,7 +10,7 @@ public record AiCallResult(string? Text, string? Error, string? Model, int Input
 /// <summary>Shared plumbing for the OpenAI Responses API with a strict JSON schema (bill import, fuel scan).</summary>
 public static class OpenAiResponses
 {
-    public static async Task<AiCallResult> CallAsync(HttpClient http, AiOptions options, ILogger log,
+    public static async Task<AiCallResult> CallAsync(HttpClient http, AiOptions options, AiModel model, ILogger log,
         string instructions, JsonObject filePart, string prompt, string schemaName, JsonObject schema, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(options.ApiKey))
@@ -18,7 +18,7 @@ public static class OpenAiResponses
 
         var body = new JsonObject
         {
-            ["model"] = options.Model,
+            ["model"] = model.Id,
             ["instructions"] = instructions,
             ["store"] = false,
             ["input"] = new JsonArray(new JsonObject
@@ -48,27 +48,31 @@ public static class OpenAiResponses
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
             log.LogWarning(ex, "OpenAI request failed");
-            return new(null, Loc.T("Couldn't reach OpenAI. Try again later.", "OpenAI ist gerade nicht erreichbar. Versuch es später nochmal."), options.Model, 0, 0, 0, true);
+            return new(null, Loc.T("Couldn't reach OpenAI. Try again later.", "OpenAI ist gerade nicht erreichbar. Versuch es später nochmal."), model.Id, 0, 0, 0, true);
         }
 
         var json = await res.Content.ReadAsStringAsync(ct);
         if (!res.IsSuccessStatusCode)
         {
             log.LogWarning("OpenAI returned {Status}: {Body}", (int)res.StatusCode, json.Length > 2000 ? json[..2000] : json);
+            // OpenAI retires models after a while; then every call fails until the app ships a newer one.
+            if (res.StatusCode == System.Net.HttpStatusCode.NotFound)
+                return new(null, Loc.T($"The AI model {model.Id} isn't available any more. Pick the other one in your profile and tell the admin.",
+                    $"Das KI-Modell {model.Id} ist nicht mehr verfügbar. Wähl im Profil das andere und sag dem Admin Bescheid."), model.Id, 0, 0, 0, true);
             var msg = TryGetErrorMessage(json) ?? res.ReasonPhrase;
-            return new(null, Loc.T($"OpenAI error ({(int)res.StatusCode}): {msg}", $"OpenAI-Fehler ({(int)res.StatusCode}): {msg}"), options.Model, 0, 0, 0, true);
+            return new(null, Loc.T($"OpenAI error ({(int)res.StatusCode}): {msg}", $"OpenAI-Fehler ({(int)res.StatusCode}): {msg}"), model.Id, 0, 0, 0, true);
         }
-        return Parse(json, options);
+        return Parse(json, model);
     }
 
     /// <summary>Pulls the output text (or refusal) and token usage out of a Responses API result.</summary>
-    public static AiCallResult Parse(string responseJson, AiOptions options)
+    public static AiCallResult Parse(string responseJson, AiModel requested)
     {
         var root = JsonNode.Parse(responseJson)!;
-        var model = root["model"]?.GetValue<string>() ?? options.Model;
+        var model = root["model"]?.GetValue<string>() ?? requested.Id;
         var inTok = root["usage"]?["input_tokens"]?.GetValue<int>() ?? 0;
         var outTok = root["usage"]?["output_tokens"]?.GetValue<int>() ?? 0;
-        var cost = Math.Round((inTok * options.InputPricePerMTok + outTok * options.OutputPricePerMTok) / 1_000_000m, 5);
+        var cost = Math.Round((inTok * requested.InputPricePerMTok + outTok * requested.OutputPricePerMTok) / 1_000_000m, 5);
 
         string? text = null, refusal = null;
         foreach (var item in root["output"]?.AsArray() ?? [])

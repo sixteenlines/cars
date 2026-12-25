@@ -9,6 +9,8 @@ public class AppUser : IdentityUser
     public bool IsAdmin { get; set; }
     /// <summary>"en" or "de"; null = follow the browser.</summary>
     public string? Language { get; set; }
+    /// <summary>AI for bills and fuel photos: "luna" or "terra"; null = the server's default.</summary>
+    public string? AiModel { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 

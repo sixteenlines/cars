@@ -11,7 +11,7 @@ services:
       TrustForwardedHeaders: "true"   # only cloudflared can reach the app (no published ports)
       TZ: Europe/Berlin               # "today" for fill-ups, month boundaries in stats
       Ai__ApiKey: ${OPENAI_API_KEY:-}   # empty → no AI, bills/fuel can still be entered by hand
-      Ai__Model: ${OPENAI_MODEL:-gpt-5-mini}
+      Ai__Model: ${OPENAI_MODEL:-luna}   # default; users can pick luna or terra in their profile
       Ai__MonthlyLimitPerUser: ${AI_MONTHLY_LIMIT_PER_USER:-60}
       Ai__MonthlyFuelScansPerUser: ${AI_MONTHLY_FUEL_SCANS_PER_USER:-100}
     volumes:

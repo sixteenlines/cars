@@ -3,21 +3,39 @@ using System.Text.Json.Nodes;
 
 namespace CarTracker.Api.Services;
 
+/// <summary>A model users can pick. The account stores <see cref="Key"/>, so replacing a retired model only needs a new Id here.</summary>
+/// <param name="InputPricePerMTok">USD per 1M tokens, only used for the usage estimate shown to the admin.</param>
+public record AiModel(string Key, string Id, decimal InputPricePerMTok, decimal OutputPricePerMTok)
+{
+    public static readonly AiModel Luna = new("luna", "gpt-6-luna", 0.10m, 0.50m);
+    public static readonly AiModel Terra = new("terra", "gpt-6.1-terra", 1.00m, 5.00m);
+    private static readonly AiModel[] All = [Luna, Terra];
+
+    /// <summary>By key or OpenAI model id; null if unknown.</summary>
+    public static AiModel? Find(string? name) => All.FirstOrDefault(m =>
+        m.Key.Equals(name, StringComparison.OrdinalIgnoreCase) || m.Id.Equals(name, StringComparison.OrdinalIgnoreCase));
+}
+
 public class AiOptions
 {
     /// <summary>"OpenAI" (default when a key is set), "Fake" (dev/UI testing without credits), or "None".</summary>
     public string Provider { get; set; } = "OpenAI";
     public string? ApiKey { get; set; }
-    public string Model { get; set; } = "gpt-5-mini";
-    /// <summary>For reasoning models (gpt-5 family): minimal | low | medium | high. Empty → not sent.</summary>
+    /// <summary>Default for users who haven't picked one: "luna", "terra" or any OpenAI model id.</summary>
+    public string Model { get; set; } = AiModel.Luna.Key;
+    /// <summary>none | low | medium | high | … (see the model's docs). Empty → not sent.</summary>
     public string? ReasoningEffort { get; set; } = "low";
-    /// <summary>USD per 1M tokens, only used for the usage estimate shown to the admin.</summary>
-    public decimal InputPricePerMTok { get; set; } = 0.25m;
-    public decimal OutputPricePerMTok { get; set; } = 2.00m;
+    /// <summary>USD per 1M tokens for the usage estimate, only needed when Model is an id the app doesn't know.</summary>
+    public decimal InputPricePerMTok { get; set; }
+    public decimal OutputPricePerMTok { get; set; }
     /// <summary>Bill imports per user per calendar month (admins unlimited). 0 = unlimited.</summary>
     public int MonthlyLimitPerUser { get; set; } = 60;
     /// <summary>Fuel photo scans per user per calendar month (admins unlimited). 0 = unlimited. Much cheaper than bills.</summary>
     public int MonthlyFuelScansPerUser { get; set; } = 100;
+
+    /// <summary>The user's pick, or the default model if they haven't picked one.</summary>
+    public AiModel ModelFor(string? userChoice) =>
+        AiModel.Find(userChoice) ?? AiModel.Find(Model) ?? new("custom", Model, InputPricePerMTok, OutputPricePerMTok);
 }
 
 /// <summary>Calls the OpenAI Responses API with the PDF/image and a strict JSON schema.</summary>
@@ -67,7 +85,7 @@ public class OpenAiBillExtractor(HttpClient http, AiOptions options, ILogger<Ope
         - If the document is not an invoice/receipt at all, set is_invoice=false and leave the rest empty/null.
         """;
 
-    public async Task<ExtractionResult> ExtractAsync(byte[] content, string contentType, string fileName, string language, CancellationToken ct)
+    public async Task<ExtractionResult> ExtractAsync(byte[] content, string contentType, string fileName, string language, AiModel model, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(options.ApiKey))
             return new(null, Loc.T("No OpenAI API key configured. Fill in the bill manually or set Ai:ApiKey.", "Kein OpenAI-Schlüssel eingerichtet. Füll die Rechnung von Hand aus oder setz Ai:ApiKey."), null, 0, 0, 0, false);
@@ -78,12 +96,12 @@ public class OpenAiBillExtractor(HttpClient http, AiOptions options, ILogger<Ope
             : new() { ["type"] = "input_image", ["image_url"] = $"data:{contentType};base64,{b64}", ["detail"] = "high" };
 
         var prompt = $"Extract the bill. CATEGORY LANGUAGE: {(Loc.Normalize(language) == "de" ? "German" : "English")}.";
-        var raw = await OpenAiResponses.CallAsync(http, options, log, Instructions, filePart, prompt, "bill", Schema(), ct);
+        var raw = await OpenAiResponses.CallAsync(http, options, model, log, Instructions, filePart, prompt, "bill", Schema(), ct);
         return FromRaw(raw);
     }
 
     /// <summary>Parses a Responses API result. Public for tests.</summary>
-    public static ExtractionResult Parse(string responseJson, AiOptions options) => FromRaw(OpenAiResponses.Parse(responseJson, options));
+    public static ExtractionResult Parse(string responseJson, AiModel model) => FromRaw(OpenAiResponses.Parse(responseJson, model));
 
     private static ExtractionResult FromRaw(AiCallResult r)
     {
@@ -151,7 +169,7 @@ public class OpenAiBillExtractor(HttpClient http, AiOptions options, ILogger<Ope
 /// <summary>Returns a fixed sample bill. For clicking through the UI without spending credits (Ai:Provider=Fake).</summary>
 public class FakeBillExtractor : IBillExtractor
 {
-    public async Task<ExtractionResult> ExtractAsync(byte[] content, string contentType, string fileName, string language, CancellationToken ct)
+    public async Task<ExtractionResult> ExtractAsync(byte[] content, string contentType, string fileName, string language, AiModel model, CancellationToken ct)
     {
         await Task.Delay(1500, ct); // feel the "processing" state
         var de = Loc.Normalize(language) == "de";

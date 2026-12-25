@@ -29,7 +29,7 @@ public record FuelScanResult(FuelScan? Data, string? Error, string? Model, int I
 public interface IFuelScanner
 {
     /// <summary>Reads a (JPEG) photo of a pump display or receipt.</summary>
-    Task<FuelScanResult> ScanAsync(byte[] jpeg, CancellationToken ct);
+    Task<FuelScanResult> ScanAsync(byte[] jpeg, AiModel model, CancellationToken ct);
 }
 
 public static class FuelImage
@@ -75,18 +75,18 @@ public class OpenAiFuelScanner(HttpClient http, AiOptions options, ILogger<OpenA
         If the photo shows neither a pump display nor a fuel receipt, set is_fuel=false and everything else null.
         """;
 
-    public async Task<FuelScanResult> ScanAsync(byte[] jpeg, CancellationToken ct)
+    public async Task<FuelScanResult> ScanAsync(byte[] jpeg, AiModel model, CancellationToken ct)
     {
         var part = new JsonObject
         {
             ["type"] = "input_image", ["image_url"] = $"data:image/jpeg;base64,{Convert.ToBase64String(jpeg)}", ["detail"] = "high",
         };
-        var raw = await OpenAiResponses.CallAsync(http, options, log, Instructions, part, "Read the fuel purchase.", "fuel", Schema(), ct);
+        var raw = await OpenAiResponses.CallAsync(http, options, model, log, Instructions, part, "Read the fuel purchase.", "fuel", Schema(), ct);
         return FromRaw(raw);
     }
 
     /// <summary>Parses a Responses API result. Public for tests.</summary>
-    public static FuelScanResult Parse(string responseJson, AiOptions options) => FromRaw(OpenAiResponses.Parse(responseJson, options));
+    public static FuelScanResult Parse(string responseJson, AiModel model) => FromRaw(OpenAiResponses.Parse(responseJson, model));
 
     private static FuelScanResult FromRaw(AiCallResult r)
     {
@@ -129,7 +129,7 @@ public class OpenAiFuelScanner(HttpClient http, AiOptions options, ILogger<OpenA
 /// <summary>Fixed pump reading for clicking through the UI without credits (Ai:Provider=Fake).</summary>
 public class FakeFuelScanner : IFuelScanner
 {
-    public async Task<FuelScanResult> ScanAsync(byte[] jpeg, CancellationToken ct)
+    public async Task<FuelScanResult> ScanAsync(byte[] jpeg, AiModel model, CancellationToken ct)
     {
         await Task.Delay(1200, ct);
         return new(new FuelScan

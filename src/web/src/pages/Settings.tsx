@@ -17,6 +17,11 @@ export default function Settings() {
     onSuccess: updated => { setAccountLang(updated.language); qc.setQueryData(keys.me, updated) },
   })
 
+  const saveModel = useMutation({
+    mutationFn: (model: string) => api.put<Me>('/auth/ai-model', { model }),
+    onSuccess: updated => qc.setQueryData(keys.me, updated),
+  })
+
   const logout = useMutation({
     mutationFn: () => api.post('/auth/logout'),
     onSuccess: () => { qc.clear(); navigate('/login') },
@@ -47,6 +52,16 @@ export default function Settings() {
           </select>
         </Field>
         <ErrorText error={saveLang.error} />
+
+        <Field label={t('AI for photos and bills', 'KI für Fotos und Rechnungen')}
+          hint={t('Reads pump photos, receipts and bills. If Luna often gets numbers wrong, switch to Terra.',
+            'Liest Tankfotos, Belege und Rechnungen. Wenn Luna öfter falsche Werte erkennt, wechsle zu Terra.')}>
+          <select value={me.aiModel ?? 'luna'} disabled={saveModel.isPending} onChange={e => saveModel.mutate(e.target.value)}>
+            <option value="luna">{t('Luna (standard)', 'Luna (Standard)')}</option>
+            <option value="terra">{t('Terra (more accurate)', 'Terra (genauer)')}</option>
+          </select>
+        </Field>
+        <ErrorText error={saveModel.error} />
 
         {me.isAdmin && (
           <Link to="/admin" className="btn btn-block" style={{ marginTop: 16 }}>

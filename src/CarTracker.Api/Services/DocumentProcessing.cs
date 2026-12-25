@@ -108,12 +108,14 @@ public class ExtractionWorker(ExtractionQueue queue, IServiceScopeFactory scopes
         var db = sp.GetRequiredService<AppDbContext>();
         var storage = sp.GetRequiredService<DocumentStorage>();
         var extractor = sp.GetRequiredService<IBillExtractor>();
+        var ai = sp.GetRequiredService<AiOptions>();
 
         var doc = await db.Documents.FirstOrDefaultAsync(d => d.Id == id, ct);
         if (doc is null || doc.Status != DocumentStatus.Processing) return;
 
         // Messages stored with the bill and the AI's tag suggestions use the uploader's language.
-        var language = await db.Users.Where(u => u.Id == doc.OwnerId).Select(u => u.Language).FirstOrDefaultAsync(ct) ?? "en";
+        var owner = await db.Users.Where(u => u.Id == doc.OwnerId).Select(u => new { u.Language, u.AiModel }).FirstOrDefaultAsync(ct);
+        var language = owner?.Language ?? "en";
         using var _ = Loc.Use(language);
 
         ExtractionResult result;
@@ -122,7 +124,7 @@ public class ExtractionWorker(ExtractionQueue queue, IServiceScopeFactory scopes
             var bytes = await File.ReadAllBytesAsync(storage.FilePath(doc.StorageKey), ct);
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromMinutes(3));
-            result = await extractor.ExtractAsync(bytes, doc.ContentType, doc.FileName, language, timeout.Token);
+            result = await extractor.ExtractAsync(bytes, doc.ContentType, doc.FileName, language, ai.ModelFor(owner?.AiModel), timeout.Token);
         }
         catch (Exception ex) when (ex is IOException or OperationCanceledException && !ct.IsCancellationRequested)
         {

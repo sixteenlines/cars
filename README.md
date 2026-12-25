@@ -47,8 +47,8 @@ Ai__Provider=Fake dotnet run --project src/CarTracker.Api --launch-profile http
 The same key and setup are used for the fuel photo scan (pump display or receipt). With `Ai__Provider=Fake`
 the scan returns a fixed sample reading.
 
-Settings (`appsettings.json` → `Ai`): `Model` (default `gpt-5-mini`), `ReasoningEffort`, prices for the
-cost estimate, `MonthlyLimitPerUser` (bill imports) and `MonthlyFuelScansPerUser` (fuel scans, default 100);
+Settings (`appsettings.json` → `Ai`): `Model` (default for users who haven't picked one in their
+profile: `luna`, `terra` or an OpenAI model id), `ReasoningEffort`, prices per 1M tokens for the cost estimate (only for a custom id), `MonthlyLimitPerUser` (bill imports) and `MonthlyFuelScansPerUser` (fuel scans, default 100);
 admins are unlimited. Admins see usage per user on the 👥 page.
 
 ### Tests

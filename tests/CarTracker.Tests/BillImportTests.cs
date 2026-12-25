@@ -14,7 +14,7 @@ namespace CarTracker.Tests;
 /// <summary>Instant, deterministic extractor so tests never call OpenAI.</summary>
 public class StubExtractor : IBillExtractor
 {
-    public Task<ExtractionResult> ExtractAsync(byte[] content, string contentType, string fileName, string language, CancellationToken ct) =>
+    public Task<ExtractionResult> ExtractAsync(byte[] content, string contentType, string fileName, string language, AiModel model, CancellationToken ct) =>
         Task.FromResult(new ExtractionResult(new BillExtraction
         {
             IsInvoice = true, Vendor = "Teileshop", InvoiceNumber = "R-1001", InvoiceDate = "2026-11-20", Currency = "EUR",
@@ -179,12 +179,12 @@ public class ExtractionParsingTests
     public void Parses_responses_api_output_and_estimates_cost()
     {
         const string response = """
-        {"model":"gpt-5-mini-2025-08-07","output":[
+        {"model":"gpt-6-luna","output":[
           {"type":"reasoning","summary":[]},
           {"type":"message","content":[{"type":"output_text","text":"{\"is_invoice\":true,\"vendor\":\"Shop\",\"invoice_number\":\"1\",\"invoice_date\":\"2026-01-02\",\"currency\":\"EUR\",\"line_items\":[{\"name\":\"Castrol EDGE 5W-30 LL 5 Liter Motoröl BMW Longlife-04\",\"short_name\":\"Castrol Edge 5W-30\",\"brand\":null,\"part_number\":null,\"quantity\":2,\"unit_price\":10.5,\"total\":21,\"line_type\":\"part\",\"category\":\"oil\"}],\"grand_total\":21,\"vehicle_hint\":null,\"odometer_km\":123456,\"notes\":null}"}]}],
          "usage":{"input_tokens":2000000,"output_tokens":1000000}}
         """;
-        var r = OpenAiBillExtractor.Parse(response, new AiOptions { InputPricePerMTok = 0.25m, OutputPricePerMTok = 2m });
+        var r = OpenAiBillExtractor.Parse(response, new AiModel("test", "test", 0.25m, 2m));
         Assert.Null(r.Error);
         Assert.Equal("Shop", r.Data!.Vendor);
         Assert.Equal("Castrol Edge 5W-30", r.Data.LineItems[0].ShortName);
@@ -197,7 +197,7 @@ public class ExtractionParsingTests
     public void Refusal_becomes_error()
     {
         const string response = """{"output":[{"type":"message","content":[{"type":"refusal","refusal":"nope"}]}],"usage":{"input_tokens":1,"output_tokens":1}}""";
-        var r = OpenAiBillExtractor.Parse(response, new AiOptions());
+        var r = OpenAiBillExtractor.Parse(response, AiModel.Luna);
         Assert.Null(r.Data);
         Assert.Contains("nope", r.Error);
     }

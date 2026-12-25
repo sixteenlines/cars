@@ -12,11 +12,16 @@ namespace CarTracker.Tests;
 
 public class StubFuelScanner : IFuelScanner
 {
-    public Task<FuelScanResult> ScanAsync(byte[] jpeg, CancellationToken ct) =>
-        Task.FromResult(new FuelScanResult(new FuelScan
+    public static AiModel? LastModel;
+
+    public Task<FuelScanResult> ScanAsync(byte[] jpeg, AiModel model, CancellationToken ct)
+    {
+        LastModel = model;
+        return Task.FromResult(new FuelScanResult(new FuelScan
         {
             IsFuel = true, Source = "pump_display", Total = 87.41m, Liters = 46.52m, PricePerLiter = null, Grade = "98", Station = "Aral",
         }, null, "stub", 900, 80, 0.0004m, true));
+    }
 }
 
 public class FuelAppFactory : AppFactory
@@ -43,6 +48,25 @@ public class FuelApiTests(FuelAppFactory factory) : IClassFixture<FuelAppFactory
         var form = new MultipartFormDataContent();
         form.Add(new ByteArrayContent(img.ToByteArray(MagickFormat.Png)), "file", "pump.png");
         return form;
+    }
+
+    [Fact]
+    public async Task Scan_uses_luna_until_the_user_picks_terra()
+    {
+        var c = await factory.CreateUserAsync("models@example.test");
+        const string scan = "/api/fuel/scan";
+
+        (await c.PostAsync(scan, Photo())).EnsureSuccessStatusCode();
+        Assert.Equal(AiModel.Luna, StubFuelScanner.LastModel);
+
+        (await c.PutAsJsonAsync("/api/auth/ai-model", new AiModelRequest("terra"))).EnsureSuccessStatusCode();
+        // Saving the language must not reset the model.
+        var me = await (await c.PutAsJsonAsync("/api/auth/settings", new SettingsRequest("de"))).Content.ReadFromJsonAsync<MeResponse>();
+        Assert.Equal("terra", me!.AiModel);
+        (await c.PostAsync(scan, Photo())).EnsureSuccessStatusCode();
+        Assert.Equal(AiModel.Terra, StubFuelScanner.LastModel);
+
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, (await c.PutAsJsonAsync("/api/auth/ai-model", new AiModelRequest("gpt-9"))).StatusCode);
     }
 
     [Fact]
@@ -160,13 +184,41 @@ public class FuelMathTests
     }
 
     [Fact]
+    public async Task Retired_model_gives_a_clear_message()
+    {
+        using var http = new HttpClient(new RetiredModelHandler());
+        var r = await new OpenAiFuelScanner(http, new AiOptions { ApiKey = "test" },
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<OpenAiFuelScanner>.Instance).ScanAsync([1], AiModel.Luna, default);
+        Assert.Null(r.Data);
+        Assert.Contains("gpt-6-luna isn't available any more", r.Error);
+    }
+
+    private class RetiredModelHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NotFound)
+            {
+                Content = new StringContent("""{"error":{"message":"The model has been deprecated","code":"model_not_found"}}"""),
+            });
+    }
+
+    [Fact]
+    public void Unknown_model_id_from_the_server_config_still_works()
+    {
+        var ai = new AiOptions { Model = "gpt-7-custom", InputPricePerMTok = 3m };
+        Assert.Equal(("gpt-7-custom", 3m), (ai.ModelFor(null).Id, ai.ModelFor(null).InputPricePerMTok));
+        Assert.Equal(AiModel.Terra, ai.ModelFor("terra"));
+        Assert.Equal(AiModel.Luna, new AiOptions().ModelFor(null));
+    }
+
+    [Fact]
     public void Parses_fuel_scan_response()
     {
         const string response = """
-        {"model":"gpt-5-mini","output":[{"type":"message","content":[{"type":"output_text","text":"{\"is_fuel\":true,\"source\":\"pump_display\",\"total\":61.2,\"liters\":32.5,\"price_per_liter\":1.883,\"grade\":null,\"product_name\":\"V-Power\",\"station\":\"Shell\",\"date\":null}"}]}],
+        {"model":"gpt-6-luna","output":[{"type":"message","content":[{"type":"output_text","text":"{\"is_fuel\":true,\"source\":\"pump_display\",\"total\":61.2,\"liters\":32.5,\"price_per_liter\":1.883,\"grade\":null,\"product_name\":\"V-Power\",\"station\":\"Shell\",\"date\":null}"}]}],
          "usage":{"input_tokens":1500,"output_tokens":300}}
         """;
-        var r = OpenAiFuelScanner.Parse(response, new AiOptions());
+        var r = OpenAiFuelScanner.Parse(response, AiModel.Luna);
         Assert.Null(r.Error);
         Assert.Equal(32.5m, r.Data!.Liters);
         Assert.Null(r.Data.Grade);

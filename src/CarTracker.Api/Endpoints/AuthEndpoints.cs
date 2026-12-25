@@ -9,7 +9,8 @@ namespace CarTracker.Api.Endpoints;
 public record LoginRequest(string Email, string Password);
 public record RegisterRequest(string Code, string DisplayName, string Email, string Password, string? Language = null);
 public record SettingsRequest(string? Language);
-public record MeResponse(string Id, string Email, string DisplayName, bool IsAdmin, string? Language);
+public record AiModelRequest(string? Model);
+public record MeResponse(string Id, string Email, string DisplayName, bool IsAdmin, string? Language, string? AiModel);
 public record InviteCheckResponse(bool Valid, string? Note);
 
 public static class AuthEndpoints
@@ -60,6 +61,17 @@ public static class AuthEndpoints
             var user = await users.GetUserAsync(p);
             if (user is null) return Results.Unauthorized();
             user.Language = Loc.Normalize(req.Language);
+            await users.UpdateAsync(user);
+            return Results.Ok(ToMe(user));
+        }).RequireAuthorization();
+
+        // Separate from /settings: that one replaces the language, and older open tabs only send that.
+        g.MapPut("/ai-model", async (AiModelRequest req, ClaimsPrincipal p, UserManager<AppUser> users) =>
+        {
+            var user = await users.GetUserAsync(p);
+            if (user is null) return Results.Unauthorized();
+            if (AiModel.Find(req.Model) is not { } model) return Loc.Problem("Unknown AI model.", "Unbekanntes KI-Modell.", 400);
+            user.AiModel = model.Key;
             await users.UpdateAsync(user);
             return Results.Ok(ToMe(user));
         }).RequireAuthorization();
@@ -119,5 +131,5 @@ public static class AuthEndpoints
         return db.Invites.FirstOrDefaultAsync(i => i.CodeHash == hash && i.UsedAt == null && i.ExpiresAt > now);
     }
 
-    private static MeResponse ToMe(AppUser u) => new(u.Id, u.Email ?? "", u.DisplayName, u.IsAdmin, u.Language);
+    private static MeResponse ToMe(AppUser u) => new(u.Id, u.Email ?? "", u.DisplayName, u.IsAdmin, u.Language, u.AiModel);
 }

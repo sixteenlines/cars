@@ -52,7 +52,7 @@ public interface IBillExtractor
 {
     /// <param name="content">PDF bytes, or a JPEG for photographed receipts.</param>
     /// <param name="language">"en" or "de": language for category (tag) suggestions.</param>
-    Task<ExtractionResult> ExtractAsync(byte[] content, string contentType, string fileName, string language, CancellationToken ct);
+    Task<ExtractionResult> ExtractAsync(byte[] content, string contentType, string fileName, string language, AiModel model, CancellationToken ct);
 }
 
 public static class BillChecks

@@ -94,7 +94,8 @@ public static class FuelEndpoints
             // Stay well below Cloudflare's 100 s proxy timeout.
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             cts.CancelAfter(TimeSpan.FromSeconds(80));
-            var r = await scanner.ScanAsync(jpeg, cts.Token);
+            var choice = await db.Users.Where(u => u.Id == userId).Select(u => u.AiModel).FirstOrDefaultAsync(ct);
+            var r = await scanner.ScanAsync(jpeg, ai.ModelFor(choice), cts.Token);
 
             if (r.AiCalled)
             {
@@ -106,7 +107,8 @@ public static class FuelEndpoints
                 await db.SaveChangesAsync(CancellationToken.None);
             }
 
-            if (r.Data is null) return Results.Problem(r.Error ?? Loc.T("Couldn't read the photo.", "Das Foto konnte nicht gelesen werden."), statusCode: 502);
+            // Not 502: Cloudflare swaps a 502 for its own error page, which would hide the message.
+            if (r.Data is null) return Results.Problem(r.Error ?? Loc.T("Couldn't read the photo.", "Das Foto konnte nicht gelesen werden."), statusCode: StatusCodes.Status424FailedDependency);
             if (!r.Data.IsFuel || r.Data is { Total: null, Liters: null, PricePerLiter: null })
                 return Loc.Problem("Couldn't find fuel numbers on this photo. Try again closer to the display, or type them.", "Auf dem Foto waren keine Tankwerte zu finden. Versuch es näher an der Anzeige oder tipp sie ein.", 422);
             return Results.Ok(ToScanDto(r.Data));
